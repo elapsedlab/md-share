@@ -85,7 +85,7 @@ export default {
       const newSlug = randomSlug();
       const titleMatch = body.match(/^#\s+(.+)/m);
       const title = titleMatch ? titleMatch[1].trim() : newSlug;
-      await env.MD_SHARE_DOCS.put(newSlug, body, {
+      await env["md-share-docs"].put(newSlug, body, {
         metadata: { title, visible: true, createdAt: new Date().toISOString() }
       });
       const docUrl = `${url.origin}/${newSlug}`;
@@ -95,7 +95,7 @@ export default {
     // ── PUT /:slug — update content ───────────────────────────────────────────
     if (method === 'PUT' && slug && !sub) {
       if (!authorized(request, env)) return new Response('Unauthorized', { status: 401 });
-      const existing = await env.MD_SHARE_DOCS.getWithMetadata(slug);
+      const existing = await env["md-share-docs"].getWithMetadata(slug);
       if (!existing.value) return new Response('Not found', { status: 404 });
       const ct = request.headers.get('content-type') || '';
       let body;
@@ -108,7 +108,7 @@ export default {
       if (!body?.trim()) return new Response('Empty content', { status: 400 });
       const titleMatch = body.match(/^#\s+(.+)/m);
       const title = titleMatch ? titleMatch[1].trim() : (existing.metadata?.title || slug);
-      await env.MD_SHARE_DOCS.put(slug, body, {
+      await env["md-share-docs"].put(slug, body, {
         metadata: { ...existing.metadata, title, updatedAt: new Date().toISOString() }
       });
       return Response.json({ slug, url: `${url.origin}/${slug}` });
@@ -117,18 +117,18 @@ export default {
     // ── PATCH /:slug/visibility — toggle doc visibility ───────────────────────
     if (method === 'PATCH' && slug && sub === 'visibility') {
       if (!authorized(request, env)) return new Response('Unauthorized', { status: 401 });
-      const { value: md, metadata } = await env.MD_SHARE_DOCS.getWithMetadata(slug);
+      const { value: md, metadata } = await env["md-share-docs"].getWithMetadata(slug);
       if (!md) return new Response('Not found', { status: 404 });
       const { visible } = await request.json();
       if (typeof visible !== 'boolean') return new Response('visible must be boolean', { status: 400 });
-      await env.MD_SHARE_DOCS.put(slug, md, { metadata: { ...metadata, visible } });
+      await env["md-share-docs"].put(slug, md, { metadata: { ...metadata, visible } });
       return Response.json({ slug, visible });
     }
 
     // ── GET /admin/docs — list all docs with visibility status ────────────────
     if (method === 'GET' && slug === 'admin' && sub === 'docs') {
       if (!authorized(request, env)) return new Response('Unauthorized', { status: 401 });
-      const list = await env.MD_SHARE_DOCS.list();
+      const list = await env["md-share-docs"].list();
       const docs = list.keys.map(k => ({
         slug: k.name,
         title: k.metadata?.title || k.name,
@@ -142,13 +142,13 @@ export default {
     // ── DELETE /:slug ─────────────────────────────────────────────────────────
     if (method === 'DELETE' && slug && !sub) {
       if (!authorized(request, env)) return new Response('Unauthorized', { status: 401 });
-      await env.MD_SHARE_DOCS.delete(slug);
+      await env["md-share-docs"].delete(slug);
       return new Response(null, { status: 204 });
     }
 
     // ── GET /:slug — render or raw ────────────────────────────────────────────
     if (method === 'GET' && slug && !sub) {
-      const { value: md, metadata } = await env.MD_SHARE_DOCS.getWithMetadata(slug);
+      const { value: md, metadata } = await env["md-share-docs"].getWithMetadata(slug);
       if (!md) return new Response('Not found', { status: 404 });
       // hidden docs return 404 (admin sees it via /admin/docs)
       if (metadata?.visible === false) return new Response('Not found', { status: 404 });
