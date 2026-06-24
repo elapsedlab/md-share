@@ -100,6 +100,16 @@ function adminUI() {
   .date{color:var(--muted);font-size:.72rem}
   .error{color:var(--red);font-size:.8rem;margin-top:.5rem}
   .empty{text-align:center;padding:3rem;color:var(--muted)}
+  .new-doc{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:1.25rem;margin-bottom:1.5rem}
+  .new-doc summary{cursor:pointer;color:var(--accent);font-size:.85rem;outline:none;user-select:none}
+  .new-doc summary:hover{opacity:.8}
+  .new-doc-body{margin-top:1rem;display:flex;flex-direction:column;gap:.6rem}
+  textarea{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:.6rem .75rem;border-radius:4px;font-family:var(--mono);font-size:.8rem;outline:none;resize:vertical;min-height:160px;line-height:1.6}
+  textarea:focus{border-color:var(--accent)}
+  .new-doc-footer{display:flex;align-items:center;gap:.75rem}
+  .btn-create{background:var(--accent);color:#000;padding:.45rem 1.2rem;font-size:.8rem}
+  .created-link{font-size:.78rem;color:var(--green)}
+  .created-link a{color:var(--green)}
 </style>
 </head>
 <body>
@@ -121,6 +131,16 @@ function adminUI() {
       <button class="btn-sm-muted" onclick="logout()">登出</button>
     </div>
   </div>
+  <details class="new-doc" id="new-doc-panel">
+    <summary>＋ 新增文件</summary>
+    <div class="new-doc-body">
+      <textarea id="new-content" placeholder="# 標題&#10;&#10;在這裡輸入 Markdown 內容…"></textarea>
+      <div class="new-doc-footer">
+        <button class="btn-create" onclick="createDoc()">建立</button>
+        <span id="created-link" class="created-link"></span>
+      </div>
+    </div>
+  </details>
   <table>
     <thead><tr><th>Title / Slug</th><th>狀態</th><th>建立時間</th><th>操作</th></tr></thead>
     <tbody id="doc-list"></tbody>
@@ -177,6 +197,22 @@ function adminUI() {
         </td>
       </tr>
     \`).join('');
+  }
+
+  async function createDoc() {
+    const content = document.getElementById('new-content').value.trim();
+    if (!content) return;
+    const res = await fetch('/', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'text/plain' },
+      body: content
+    });
+    if (!res.ok) { alert('建立失敗'); return; }
+    const data = await res.json();
+    document.getElementById('new-content').value = '';
+    document.getElementById('created-link').innerHTML = '已建立 → <a href="/' + data.slug + '" target="_blank">' + data.url + '</a>';
+    document.getElementById('new-doc-panel').open = false;
+    refresh();
   }
 
   async function toggleVis(slug, visible) {
