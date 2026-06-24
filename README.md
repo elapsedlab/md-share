@@ -2,6 +2,8 @@
 
 Markdown document sharing via Cloudflare Worker + KV.
 
+Public read, token-protected writes. Per-document visibility toggle for admins.
+
 ## Setup
 
 ```bash
@@ -20,7 +22,7 @@ wrangler secret put WRITE_TOKEN
 npm run deploy
 ```
 
-## Usage
+## API
 
 ```bash
 # Create a doc
@@ -30,17 +32,27 @@ curl -X POST https://your-worker.workers.dev/ \
   --data-binary "# Hello World\n\nThis is my doc."
 # → {"slug":"abc12345","url":"https://...","raw":"..."}
 
-# View rendered
+# View rendered HTML (public)
 open https://your-worker.workers.dev/abc12345
 
 # View raw markdown
 open https://your-worker.workers.dev/abc12345?raw
 
-# Update
+# Update content
 curl -X PUT https://your-worker.workers.dev/abc12345 \
   -H "Authorization: Bearer <WRITE_TOKEN>" \
   -H "Content-Type: text/plain" \
   --data-binary "# Updated\n\nNew content."
+
+# Toggle visibility (hide or show)
+curl -X PATCH https://your-worker.workers.dev/abc12345/visibility \
+  -H "Authorization: Bearer <WRITE_TOKEN>" \
+  -H "Content-Type: application/json" \
+  -d '{"visible": false}'
+
+# List all docs with visibility status (admin)
+curl https://your-worker.workers.dev/admin/docs \
+  -H "Authorization: Bearer <WRITE_TOKEN>"
 
 # Delete
 curl -X DELETE https://your-worker.workers.dev/abc12345 \
